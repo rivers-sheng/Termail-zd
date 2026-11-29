@@ -17,10 +17,6 @@ This project (Termail) incorporates or bundles the following third-party compone
   * **License:** GPL-2.0-or-later
   * **Source:** https://github.com/proot-me/proot
 
-* **BusyBox** ((Bundled in historical versions prior to `v6.5.1`))
-  * **License:** GPL-2.0 only
-  * **Source:** https://busybox.net/downloads/
-
 ## 2. Linux Rootfs (Container Environments)
 
 * **Alpine Linux Rootfs** (Bundled in current versions)
