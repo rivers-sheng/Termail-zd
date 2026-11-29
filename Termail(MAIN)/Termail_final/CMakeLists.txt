@@ -53,7 +53,6 @@ qt_add_resources(${PROJECT_NAME} "termail_resources"
     PREFIX "/"
     FILES
         resources/custom_commands.json
-        resources/busybox/busybox
         resources/proot/proot
         resources/proot/alpine.tar
         resources/proot/ubuntu.tar

@@ -36,7 +36,6 @@ qt_add_resources(${PROJECT_NAME} "termail_resources"
     FILES
         resources/custom_commands.json
         LICENSE/GPL.txt
-        resources/busybox/busybox
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE
