@@ -692,5 +692,3 @@ void TerminalUI::onStopProcess() {
         appendOutput("\n[已强行停止]\n", THEME.red.name());
     }
 }
-
-

@@ -159,14 +159,17 @@ void TerminalWidget::saveCustomCommands() {
 
 void TerminalWidget::displayWelcome() {
     QString welcome = QString(
-        "\n"
-        "  Termail终端 v%1\n"
-        "  输入 'help' 查看所有命令 输入 'cmenu' 查看详细指令 \n"
-        "  输入 'exit' 退出\n"
-        "制作:rivers晟 github:jiang-sheng\n"
-        "邮箱:k-jiangsheng@outlook.com\n"
-        "©rivers晟 GNU GENERAL PUBLIC LICENSE\n"
-        "\n"
+        "\n  Termail终端 v%1\n"
+        "  制作:rivers晟 github:rivers-sheng\n"
+        "  开源地址:https://github.com/rivers-sheng/Termail-zd\n"
+        "  官网:https://rivers-sheng.github.io/Termail-zd/\n"
+        "  辅助制作:deepseek chat\n"
+        "  邮箱:RSSG.terminal.dev@outlook.com\n"
+        "  ©rivers晟 GNU AFFERO GENERAL PUBLIC LICENSE\n"
+        "  输入 'help' 查看所有命令\n"
+        "  输入 'exit' 退出\n\n"
+
+        "  感谢使用Termail！\n"
     ).arg(APP_VERSION);
     appendOutput(welcome, ACCENT_COLOR);
 }
