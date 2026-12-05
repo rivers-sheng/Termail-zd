@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark" data-accent="green">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Termail-zd · Android 终端模拟器</title>
+<meta name="description" content="Termail-zd 是一个为 Android 打造的轻量级终端模拟器，基于 Qt 6 与 C++17 构建，不依赖 PRoot、不内置 busybox。">
+<link rel="icon" type="image/png" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/terminal.css">
+<style>
+  .entry-card {
+    display: block;
+    text-decoration: none !important;
+    position: relative;
+    cursor: pointer;
+  }
+  .entry-card::after {
+    content: "→";
+    position: absolute;
+    right: 20px; bottom: 18px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 16px;
+    color: var(--accent);
+    opacity: .4;
+    transition: all .2s;
+  }
+  .entry-card:hover::after {
+    opacity: 1;
+    transform: translateX(4px);
+  }
+  .entry-card h4 { color: var(--fg); }
+  .entry-card p { color: var(--fg-dim); }
+  .entry-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+  }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<!-- ==================== 导航 ==================== -->
+<nav class="nav" id="nav">
+  <div class="nav-inner">
+    <div class="brand">Termail<span>-zd</span></div>
+    <div class="nav-links">
+      <a href="#intro">简介</a>
+      <a href="#features">特性</a>
+      <a href="#arch">架构</a>
+      <a href="#commands">命令</a>
+      <a href="#changelog">日志</a>
+      <a href="#faq">FAQ</a>
+      <a href="feedback.html">反馈</a>
+      <a href="#download">下载</a>
+    </div>
+    <div class="nav-ctrl">
+      <button class="icon-btn" id="accentBtn" title="切换主题色（快捷键 C）">🎨</button>
+      <button class="icon-btn" id="themeBtn" title="切换主题（快捷键 T）">◐</button>
+      <button class="icon-btn" id="kbdBtn" title="快捷键（快捷键 ?）">⌨</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ==================== Hero ==================== -->
+<header class="hero">
+  <div class="tag">Android Terminal Emulator</div>
+  <h1>Termail<em>-zd</em></h1>
+  <p class="lead">
+    为 Android 打造的轻量级终端模拟器。基于 Qt 6 与 C++17 构建，直接调用系统原生工具链，在手机上提供接近桌面的终端体验。
+  </p>
+
+  <div id="termWrap">
+    <div class="term-preview">
+      <div class="term-bar">
+        <span class="term-dot r"></span>
+        <span class="term-dot y"></span>
+        <span class="term-dot g"></span>
+        <span class="term-title">termail — sh</span>
+      </div>
+      <div class="term-body" id="termBody">
+        <div><span class="p">$</span> <span class="c">help</span></div>
+        <div class="o">核心命令 242 个 · 扩展命令 118 个</div>
+        <div class="o">输入 help / more / ver / clear 试试</div>
+      </div>
+      <div class="term-input-row">
+        <span class="p">$</span>
+        <input class="term-input" id="termInput" type="text" placeholder="输入命令…" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <div class="term-hint">模拟终端：支持 help / more / ls / cd / cat / serve / ssh / ping / curl / clear</div>
+  </div>
+
+  <div class="term-fallback" id="termFallback" style="display:none;">
+    <h3>📱 手机上建议使用命令速查</h3>
+    <p>模拟终端在桌面端体验更完整。你可以在下方命令速查里浏览全部命令。</p>
+    <div class="actions">
+      <button class="btn btn-primary" id="termFallbackBtn">浏览命令速查</button>
+    </div>
+    <span class="link-try" id="termTryBtn">仍要试用模拟终端 →</span>
+  </div>
+
+  <div class="hero-meta">
+    <span>版本 <b>v6.6.1</b></span>
+    <span>APK <b>约 10.8 MB</b></span>
+    <span>框架 <b>Qt 6.5.0</b></span>
+    <span>标准 <b>C++17</b></span>
+    <span>NDK <b>25.1</b></span>
+  </div>
+
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="https://github.com/rivers-sheng/Termail-zd" id="linkSource" target="_blank" rel="noopener">
+      ⚡ 查看源码
+    </a>
+    <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(MAIN)/Termail_final_patch5.v6.6.1.apk" id="linkDownloadMain" target="_blank" rel="noopener" data-ver="MAIN 6.6.1">
+      ⬇ 下载最新 MAIN APK
+    </a>
+    <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(GAME)/TermailGames_v1.4.apk" id="linkDownloadGame" target="_blank" rel="noopener" data-ver="GAME 1.4.0">
+      ⬇ 下载最新 GAME APK
+    </a>
+  </div>
+</header>
+
+<!-- ==================== 简介 ==================== -->
+<section id="intro">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="idx">// 01 简介</div>
+      <h2>为什么是 Termail</h2>
+      <p>
+        大多数 Android 终端方案依赖 PRoot 容器或打包一整份 busybox，体积大、启动慢、与系统环境隔离。
+        Termail 走另一条路：不搬运运行时，直接复用系统自带的 toybox 与原生二进制，
+        把体积压到 10 MB 出头，启动压到毫秒级。
+      </p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="ico">SIZE</div>
+        <h4>轻量</h4>
+        <p>无 PRoot、无内置 busybox，APK 约 10.8 MB。不额外搬运运行时，安装即用。</p>
+      </div>
+      <div class="card">
+        <div class="ico">NATIVE</div>
+        <h4>原生工具链</h4>
+        <p>强制通过系统 toybox 或安卓原生命令执行，与系统环境保持一致。</p>
+      </div>
+      <div class="card">
+        <div class="ico">STABLE</div>
+        <h4>稳定优先</h4>
+        <p>去掉启动期异步自检，改用硬编码白名单，规避 SIGSEGV 与主线程卡死。</p>
+      </div>
+      <div class="card">
+        <div class="ico">SERVE</div>
+        <h4>内置 HTTP 服务</h4>
+        <p>独立线程运行，支持多用户权限、在线状态轮询、HTML 运行器与 IP 黑名单。</p>
+      </div>
+      <div class="card">
+        <div class="ico">EDITOR</div>
+        <h4>图形化编辑器</h4>
+        <p>全屏编辑、查找替换、行号显示与滚动同步，适合手机小屏操作。</p>
+      </div>
+      <div class="card">
+        <div class="ico">SSH</div>
+        <h4>主机管理</h4>
+        <p>ssh-host / ssh-connect / ssh-keygen / ssh-tunnel 一整套命令封装。</p>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-item"><div class="num" data-count="242">0</div><div class="lbl">核心命令</div></div>
+      <div class="stat-item"><div class="num" data-count="118">0</div><div class="lbl">扩展命令</div></div>
+      <div class="stat-item"><div class="num" data-count="10.8" data-suffix=" MB">0</div><div class="lbl">APK 体积</div></div>
+      <div class="stat-item"><div class="num" data-count="11" data-suffix=" 个">0</div><div class="lbl">命令分类</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 特性 ==================== -->
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="idx">// 02 特性</div>
+      <h2>核心能力一览</h2>
+      <p>从终端输入到文件管理，从 SSH 到内置 Web 服务，Termail 把常用场景都收进了一个 APK。</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="ico">TERM</div>
+        <h4>完整终端</h4>
+        <p>支持 ANSI 转义、颜色、光标控制、触摸滚动与软键盘适配，长按选择复制。</p>
+      </div>
+      <div class="card">
+        <div class="ico">CMD</div>
+        <h4>命令体系</h4>
+        <p>242 个核心命令 + 118 个扩展命令，help / more 支持关键词模糊筛选。</p>
+      </div>
+      <div class="card">
+        <div class="ico">FILE</div>
+        <h4>文件管理</h4>
+        <p>内置 ls / cp / mv / rm / mkdir / touch，配合图形化编辑器处理文本文件。</p>
+      </div>
+      <div class="card">
+        <div class="ico">NET</div>
+        <h4>网络工具</h4>
+        <p>ping、curl、wget 等常用网络命令，配合 serve 可快速搭建本地服务。</p>
+      </div>
+      <div class="card">
+        <div class="ico">SEC</div>
+        <h4>安全护栏</h4>
+        <p>ssh 参数校验、路径穿越防护、shell 注入转义、超时保护，多层防御。</p>
+      </div>
+      <div class="card">
+        <div class="ico">UI</div>
+        <h4>移动端优化</h4>
+        <p>暗色主题、底部状态栏进度、触摸拖拽滚动条，专为小屏设计。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 架构 ==================== -->
+<section id="arch">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="idx">// 03 架构</div>
+      <h2>核心设计决策</h2>
+      <p>当前架构是在多次崩溃、白屏与内存爆满之后收敛出的最优解。以下机制请勿轻易改动，每一条都对应过具体的事故。</p>
+    </div>
+    <div class="arch-list">
+      <div class="arch-item">
+        <div class="arch-num">01</div>
+        <div class="arch-body">
+          <h4>无 PRoot / 无内置 busybox</h4>
+          <p>所有底层依赖强制通过系统自带的 toybox 或安卓原生命令执行，避免运行时搬运带来的体积与兼容问题。</p>
+        </div>
+      </div>
+      <div class="arch-item">
+        <div class="arch-num">02</div>
+        <div class="arch-body">
+          <h4>去掉 QProcess 异步自检</h4>
+          <p>不在启动时用 QProcess 探测底层命令（ssh、vi 等）。这类探测极易导致 SIGSEGV 或卡死主线程，已彻底移除。</p>
+        </div>
+      </div>
+      <div class="arch-item">
+        <div class="arch-num">03</div>
+        <div class="arch-body">
+          <h4>白名单机制（Self-check.txt）</h4>
+          <p>纯 C++ 实现与确认存在的系统命令，硬编码在 <code>utils/selfcheck.h</code> 的 <code>getSafeBuiltins()</code> 中。首次启动由底部状态栏以 QTimer 异步、逐条、10ms 低超时探测外部命令，生成 <code>settings/termail/Self-check.txt</code>。全程不弹窗、不阻塞主线程。</p>
+        </div>
+      </div>
+      <div class="arch-item">
+        <div class="arch-num">04</div>
+        <div class="arch-body">
+          <h4>UI 交互分层</h4>
+          <p><code>help</code> 只显示 242 个核心命令，<code>more</code> 显示 118 个外部扩展命令，两者均支持关键词模糊筛选，例如 <code>help &lt;命令&gt;</code> 与 <code>more &lt;关键词&gt;</code>。</p>
+        </div>
+      </div>
+      <div class="arch-item">
+        <div class="arch-num">05</div>
+        <div class="arch-body">
+          <h4>HTTP 服务器（serve）<span class="warn-tag">安全优先</span></h4>
+          <p>独立线程/页面运行，已实现多用户权限、在线状态轮询、HTML 运行器、重命名/移动文件、日志持久化与 IP 黑名单。维护时优先保证密码哈希与 <code>http_users.json</code> 不外泄。</p>
+        </div>
+      </div>
+      <div class="arch-item">
+        <div class="arch-num">06</div>
+        <div class="arch-body">
+          <h4>ssh 交互模式<span class="warn-tag">已知风险</span></h4>
+          <p>底层安卓 ssh 在无 TTY 环境下可能崩溃。已在 v6.6.1 中加入参数校验与护栏，用户主动执行时给出明确提示，避免进程段错误。</p>
+        </div>
+      </div>
+      <div class="arch-item">
+        <div class="arch-num">07</div>
+        <div class="arch-body">
+          <h4>编辑器全屏</h4>
+          <p>手机横屏时，固定尺寸的对话框容易留边或被系统重排。全屏窗口配合 <code>Qt::Window</code> 与 <code>showFullScreen()</code>，能稳定占满真实屏幕。</p>
+        </div>
+      </div>
+      <div class="arch-item">
+        <div class="arch-num">08</div>
+        <div class="arch-body">
+          <h4>滚动条修复</h4>
+          <p>重写 QTextEdit 样式，强制显示暗色滚动条，适配移动端触摸拖拽。</p>
+        </div>
+      </div>
+      <div class="arch-item">
+        <div class="arch-num">09</div>
+        <div class="arch-body">
+          <h4>UI 启动速度</h4>
+          <p>完全剥离 QProgressDialog 依赖，改用终端底部状态栏显示进度，启动速度提升至毫秒级。</p>
+        </div>
+      </div>
+    </div>
+    <div class="note warn">
+      <strong>注意：</strong>外部命令（如 apt、gcc、git、vim）的实际运行依赖第三方环境（Termux 或已 Root 的手机）。普通手机未安装对应环境时，会提示“命令未找到”，属预期行为。
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 命令 ==================== -->
+<section id="commands">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="idx">// 04 命令</div>
+      <h2>命令速查</h2>
+      <p>覆盖核心、文件、编辑、SSH、网络、系统、进程、压缩、脚本、HTTP、调试共 11 个分类。按 <code>/</code> 聚焦搜索，点卡片看详情，勾选多条可对比。</p>
+    </div>
+
+    <div class="filter-row" id="cmdCats"></div>
+    <div class="filter-row" id="cmdTags"></div>
+
+    <div class="cmd-toolbar">
+      <input class="cmd-search" id="cmdSearch" type="text" placeholder="搜索命令、说明或用法…（按 / 聚焦）" autocomplete="off">
+      <button class="tool-btn" id="randomCmd" title="随机挑一条命令">🎲 随机</button>
+      <button class="tool-btn" id="exportCmd" title="复制当前筛选结果为文本">📋 导出</button>
+      <button class="tool-btn" id="compareClear" title="清空对比" style="display:none;">✕ 清空对比</button>
+      <span class="cmd-count" id="cmdCount"></span>
+    </div>
+
+    <div class="cmd-grid" id="cmdGrid"></div>
+  </div>
+</section>
+
+<!-- ==================== 日志 ==================== -->
+<section id="changelog">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="idx">// 05 日志</div>
+      <h2>版本日志</h2>
+      <p>MAIN 与 GAME 两个分支的更新记录。默认只展开最近两个版本，更早的版本可折叠查看。</p>
+    </div>
+
+    <div class="timeline" id="timeline">
+      <div class="tl-node" data-ver="v4.0.0"><div class="tl-dot"></div><div class="tl-label">v4.0</div></div>
+      <div class="tl-node" data-ver="v5.0.0"><div class="tl-dot"></div><div class="tl-label">v5.0</div></div>
+      <div class="tl-node" data-ver="v5.4.0"><div class="tl-dot"></div><div class="tl-label">v5.4</div></div>
+      <div class="tl-node" data-ver="v6.0.0"><div class="tl-dot"></div><div class="tl-label">v6.0</div></div>
+      <div class="tl-node" data-ver="v6.2.0"><div class="tl-dot"></div><div class="tl-label">v6.2</div></div>
+      <div class="tl-node" data-ver="v6.4.0"><div class="tl-dot"></div><div class="tl-label">v6.4</div></div>
+      <div class="tl-node" data-ver="v6.5.0"><div class="tl-dot"></div><div class="tl-label">v6.5</div></div>
+      <div class="tl-node" data-ver="v6.6.0"><div class="tl-dot"></div><div class="tl-label">v6.6.0</div></div>
+      <div class="tl-node current" data-ver="v6.6.1"><div class="tl-dot"></div><div class="tl-label">v6.6.1</div></div>
+    </div>
+
+    <div class="log-filter" id="logFilter">
+      <button class="active" data-branch="all">全部</button>
+      <button data-branch="main">MAIN</button>
+      <button data-branch="game">GAME</button>
+    </div>
+
+    <div class="log-group" data-branch="main">
+      <div class="log-group-title">
+        MAIN 版本
+        <span class="badge">终端主体</span>
+      </div>
+
+      <div class="log-item">
+        <div class="log-ver">v6.6.1<small>当前版本</small></div>
+        <div class="log-body">
+          <h4>体验优化与收尾</h4>
+          <ul>
+            <li>更好的 serve，增加多种功能：聊天室，打包下载为 zip 格式，应急通道等等</li>
+            <li>编辑器全屏改造：改为全屏窗口，修正行号栏滚动同步与行高对齐。</li>
+            <li>清理历史包袱：去除所有异步测试代码、未使用的头文件与历史冗余代码。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="log-item">
+        <div class="log-ver">v6.6.0<small>历史版本</small></div>
+        <div class="log-body">
+          <h4>更加适应安卓9+环境</h4>
+          <ul>
+            <li>核心底层重构：彻底移除 PRoot 与内置 busybox</li>
+            <li>HTTP 服务器深度优化</li>
+            <li>新增自检系统与白名单动态分类</li>
+            <li>文件操作调整，执行真实删除，防止假删除</li>
+          </ul>
+        </div>
+      </div>
+
+      <details class="log-more">
+        <summary>展开更早的 MAIN 版本（v6.5.1 及以前）</summary>
+
+        <div class="log-item">
+          <div class="log-ver">v6.5.1<small>历史版本</small></div>
+          <div class="log-body">
+            <h4>修复应用适应安卓环境</h4>
+            <ul>
+              <li>HTTP 服务器大幅增强</li>
+              <li>文件操作安全强化</li>
+              <li>修复 proot 和 busybox 适应安卓问题</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="log-item">
+          <div class="log-ver">v6.5.0<small>历史版本</small></div>
+          <div class="log-body">
+            <h4>修复 HTTP 服务器</h4>
+            <ul>
+              <li>HTTP 服务器用户系统/页面新增功能与美化</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="log-item">
+          <div class="log-ver">v6.4.0<small>历史版本</small></div>
+          <div class="log-body">
+            <h4>体验优化</h4>
+            <ul>
+              <li>Lua 5.4 脚本引擎支持</li>
+              <li>nano 全屏编辑器，支持保存、查找、替换、Ctrl+S/F/H 快捷键、修改提示、关闭前保存确认</li>
+              <li>HTTP 服务器重写为完整文件管理器：支持浏览、下载、上传、新建文件夹、删除、目录导航，带响应式 Web 界面与请求体完整性等待</li>
+              <li>合并大量命令</li>
+              <li>移除游戏</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="log-item">
+          <div class="log-ver">v6.2.0(final)<small>历史版本</small></div>
+          <div class="log-body">
+            <h4>体验优化</h4>
+            <ul>
+              <li>增加通知栏</li>
+              <li>SSH 增强</li>
+              <li>高危命令清单扩充</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="log-item">
+          <div class="log-ver">v6.2.0(pro)<small>历史版本</small></div>
+          <div class="log-body">
+            <h4>增加 ubuntu</h4>
+            <ul>
+              <li>Ubuntu 发行版支持</li>
+              <li>更改 proot 配置 ubuntu</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="log-item">
+          <div class="log-ver">v6.2.0<small>历史版本</small></div>
+          <div class="log-body">
+            <h4>体验优化</h4>
+            <ul>
+              <li>log 系统日志新增按日志级别着色</li>
+              <li>主界面新增状态栏，实时显示当前目录、磁盘占用与会话编号</li>
+              <li>增加 root 检测与根目录查看</li>
+              <li>增加 SSH 密钥工具</li>
+              <li>ls 增强配色</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="log-item">
+          <div class="log-ver">v6.1.0<small>历史版本</small></div>
+          <div class="log-body">
+            <h4>增加 proot 和 alpine</h4>
+            <ul>
+              <li>新增 PRoot 容器环境支持</li>
+              <li>欢迎信息新增"辅助制作:DeepSeek Chat"署名</li>
+              <li>超时机制调整为不限时</li>
+              <li>新增 MANAGE_EXTERNAL_STORAGE 与媒体读取权限</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="log-item">
+          <div class="log-ver">v6.0.0<small>历史版本</small></div>
+          <div class="log-body">
+            <h4>体验稳定</h4>
+            <ul>
+              <li>help 命令说明表精简</li>
+              <li>删除大量 help 命令说明条目，仅保留常用命令</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="log-item">
+          <div class="log-ver">v5.4.0(beta)<small>历史版本</small></div>
+          <div class="log-body">
+            <h4>新测试（此版本容易崩溃）</h4>
+            <ul>
+              <li>ssh 命令进入交互会话，输入直发进程</li>
+              <li>高危命令确认机制需 confirm 二次确认</li>
+              <li>get-busybox 增加 SHA256 校验、可执行性验证、失败自动清理</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="log-item">
+          <div class="log-ver">v5.2.0<small>历史版本</small></div>
+          <div class="log-body">
+            <h4>增加更多命令</h4>
+            <ul>
+              <li>全屏系统日志窗口，支持过滤、/命令 执行、与程序日志切换</li>
+              <li>help 命令说明表扩充，覆盖新增的众多命令</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="log-item">
+          <div class="log-ver">v5.1.0<small>历史版本</small></div>
+          <div class="log-body">
+            <h4>增加 busybox</h4>
+            <ul>
+              <li>cmen 改为 busybox 指引</li>
+              <li>内置 busybox 二进制资源</li>
+              <li>支持 help &lt;命令名&gt; 查看单条命令的具体用法</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="log-item">
+          <div class="log-ver">v5.0.0<small>历史版本</small></div>
+          <div class="log-body">
+            <h4>体验优化</h4>
+            <ul>
+              <li>由 QMainWindow + 菜单栏改为纯 QWidget 终端界面</li>
+              <li>扫雷重写为纯文本终端玩法，移除独立 GUI 扫雷窗口</li>
+              <li>欢迎信息与版权标识更新</li>
+              <li>cmenu 命令完整命令菜单一览</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="log-item">
+          <div class="log-ver">v4.0.0<small>历史版本</small></div>
+          <div class="log-body">
+            <h4>一切开始的地方</h4>
+            <ul>
+              <li>保留 py 版本的所有功能</li>
+            </ul>
+          </div>
+        </div>
+
+      </details>
+    </div>
+
+    <div class="log-group" data-branch="game">
+      <div class="log-group-title">
+        GAME 版本
+        <span class="badge">HTML 游戏启动器</span>
+      </div>
+
+      <div class="log-item">
+        <div class="log-ver">v1.4.0<small>当前版本</small></div>
+        <div class="log-body">
+          <h4>体验优化与稳定性收尾</h4>
+          <ul>
+            <li>修改部分游戏 bug</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="log-item">
+        <div class="log-ver">v1.2.0<small>历史版本</small></div>
+        <div class="log-body">
+          <h4>体验优化</h4>
+          <ul>
+            <li>新增 2 个 HTML 游戏</li>
+            <li><code>guard-the-blue</code> 游戏即作者的获奖作品《守护蔚蓝》，获"深蓝百万里提升海洋素养数智创意传播大赛"赛道三·数智交互体验赛道初中组二等奖，此作品以 unlicense 开源</li>
+          </ul>
+        </div>
+      </div>
+
+      <details class="log-more">
+        <summary>展开更早的 GAME 版本（v1.1.0 及以前）</summary>
+
+        <div class="log-item">
+          <div class="log-ver">v1.1.0<small>历史版本</small></div>
+          <div class="log-body">
+            <h4>体验优化</h4>
+            <ul>
+              <li>新增 10 个 HTML 游戏</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="log-item">
+          <div class="log-ver">v1.0.0<small>历史版本</small></div>
+          <div class="log-body">
+            <h4>game 分支</h4>
+            <ul>
+              <li>从 v6.5.0 剥离出来的「HTML 游戏启动器」精简版</li>
+              <li>只保留两个命令模块，纯终端趣味命令</li>
+            </ul>
+          </div>
+        </div>
+
+      </details>
+    </div>
+
+    <div class="note info">
+      <strong>注意：</strong>这里只是简略版本的更新日志，完整更新日志位于
+      <a href="https://github.com/rivers-sheng/Termail-zd/tree/main/termail-changelog" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 6.6.1 小版本更新 ==================== -->
+<section id="changelog661">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="idx">// 06 v6.6.1</div>
+      <h2>6.6.1 小版本更新</h2>
+      <p>v6.6.1 是一次体验优化与收尾更新。点击查看详细的修复清单、已知问题和变更说明。</p>
+    </div>
+    <div class="entry-grid">
+      <a class="card entry-card" href="changelog-6.6.1.html">
+        <div class="ico">v6.6.1</div>
+        <h4>查看详细更新内容</h4>
+        <p>修复清单、已知问题、变更说明、升级建议。</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 维护 ==================== -->
+<section id="maintain">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="idx">// 07 维护</div>
+      <h2>给后续维护者的建议</h2>
+      <p>以下每一条都来自实际事故，建议在改动前先读一遍。</p>
+    </div>
+    <div class="arch-list">
+      <div class="arch-item">
+        <div class="arch-num">◆</div>
+        <div class="arch-body">
+          <h4>不要再接入"全自动检测"</h4>
+          <p>安卓底层环境差异过大，越测越崩溃。核心命令写死在 <code>getSafeBuiltins()</code> 里是唯一正解。</p>
+        </div>
+      </div>
+      <div class="arch-item">
+        <div class="arch-num">◆</div>
+        <div class="arch-body">
+          <h4>修改 setupUI() 时别弄丢 QScrollBar</h4>
+          <p>滚动条样式与 QTextEdit viewport 耦合，在安卓终端上极难排查。改完务必在真机上用触摸拖拽验证一次，模拟器行为不同。</p>
+        </div>
+      </div>
+      <div class="arch-item">
+        <div class="arch-num">◆</div>
+        <div class="arch-body">
+          <h4>维护优先度</h4>
+          <p>serve 网页端安全性（密码存哈希、不泄露 http_users.json） &gt; 终端输入输出流畅 &gt; 命令响应提示。</p>
+        </div>
+      </div>
+      <div class="arch-item">
+        <div class="arch-num">◆</div>
+        <div class="arch-body">
+          <h4>构建与复现</h4>
+          <p>源码位于 <code>/home/sheng/Termail_final_patch4/</code>，修改后执行 <code>./build_apk.sh</code>。建议在无 gradle 缓存的 clean 环境跑一次，确认 APK 可独立构建。</p>
+        </div>
+      </div>
+      <div class="arch-item">
+        <div class="arch-num">◆</div>
+        <div class="arch-body">
+          <h4>Self-check.txt 会陈旧</h4>
+          <p>用户更换 ROM 或安装 Termux 后，旧的探测文件会与实际环境脱节，需要提供手动"重新探测"入口，但绝不可自动触发。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== FAQ ==================== -->
+<section id="faq">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="idx">// 08 FAQ</div>
+      <h2>常见问题</h2>
+    </div>
+
+    <details>
+      <summary>为什么执行 apt、gcc、vim 提示"命令未找到"？</summary>
+      <div class="ans">Termail 不内置这些外部工具，它们依赖第三方环境（Termux 或已 Root 的手机）。普通手机未安装对应环境时，提示"命令未找到"属预期行为，不是 Bug。</div>
+    </details>
+
+    <details>
+      <summary>ssh 连接时提示无 TTY 或直接退出怎么办？</summary>
+      <div class="ans">安卓底层 ssh 在无 TTY 环境下可能失败。v6.6.1 已加入护栏，会给出明确提示而非崩溃。交互式 ssh 的完整支持需要底层环境配合，暂时以提示为主。</div>
+    </details>
+
+    <details>
+      <summary>help 和 more 有什么区别？</summary>
+      <div class="ans"><code>help</code> 列出 242 个核心命令，<code>more</code> 列出 118 个外部扩展命令。两者都支持关键词筛选，例如 <code>help ssh</code> 或 <code>more git</code>。</div>
+    </details>
+
+    <details>
+      <summary>Self-check.txt 里的命令不全或过期了？</summary>
+      <div class="ans">该文件在首次启动时生成，反映当时的系统环境。更换 ROM 或安装 Termux 后可能陈旧。建议通过手动入口重新探测，而不是依赖自动检测。</div>
+    </details>
+
+    <details>
+      <summary>内置 HTTP 服务安全吗？</summary>
+      <div class="ans">serve 运行在独立线程，支持多用户权限、密码哈希存储与 IP 黑名单。使用时请勿将 <code>http_users.json</code> 暴露在静态路由下，并注意路径穿越与 URL 编码绕过风险。</div>
+    </details>
+
+    <details>
+      <summary>编辑器为什么改成全屏？</summary>
+      <div class="ans">手机横屏时，固定尺寸的对话框容易留边或被系统重排。全屏窗口配合 <code>Qt::Window</code> 与 <code>showFullScreen()</code>，能稳定占满真实屏幕，同时保留 Esc 与关闭按钮的可靠退出。</div>
+    </details>
+  </div>
+</section>
+
+<!-- ==================== 反馈 ==================== -->
+<section id="feedback">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="idx">// 09 反馈</div>
+      <h2>提供建议 / 举报 Bug</h2>
+      <p>遇到问题或有建议，欢迎提交。我们会在 16 天内受理，并通过邮件回复。</p>
+    </div>
+    <div class="entry-grid">
+      <a class="card entry-card" href="feedback.html">
+        <div class="ico">FEEDBACK</div>
+        <h4>提交反馈</h4>
+        <p>填写邮箱、选择类型、描述问题，可上传图片。提交后会获得一个代号。</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 下载 ==================== -->
+<section id="download">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="idx">// 10 获取</div>
+      <h2>源码与下载</h2>
+    </div>
+
+    <div class="download-card primary">
+      <h3>开始使用 Termail-zd</h3>
+      <p>开源项目，已归档/准备发布。APK 约 10.8 MB，基于 Qt 6.5.0 + C++17 + NDK 25.1 构建。</p>
+      <div class="download-actions">
+        <a class="btn btn-primary" href="https://github.com/rivers-sheng/Termail-zd" id="linkSourceBottom" target="_blank" rel="noopener">⚡ 查看源码</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(MAIN)/Termail_final_patch5.v6.6.1.apk" id="linkDownloadMainBottom" target="_blank" rel="noopener" data-ver="MAIN 6.6.1">⬇ 下载 MAIN 6.6.1 APK</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(GAME)/TermailGames_v1.4.apk" id="linkDownloadGameBottom" target="_blank" rel="noopener" data-ver="GAME 1.4.0">⬇ 下载 GAME 1.4.0 APK</a>
+      </div>
+    </div>
+
+    <div class="download-card history">
+      <h4>历史版本 · MAIN <span class="tag-sm">可能包含 bug</span></h4>
+      <div class="version-grid">
+        <a class="btn btn-ghost current" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(MAIN)/Termail_final_patch5.v6.6.1.apk" target="_blank" rel="noopener" data-ver="MAIN 6.6.1">MAIN 6.6.1</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(MAIN)/Termail_final_patch4.v6.6.0.apk" target="_blank" rel="noopener" data-ver="MAIN 6.6.0">MAIN 6.6.0</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(MAIN)/Termail_final_patch3.v6.5.1.apk" target="_blank" rel="noopener" data-ver="MAIN 6.5.1">MAIN 6.5.1</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(MAIN)/Termail_final_patch2.v6.5.0.apk" target="_blank" rel="noopener" data-ver="MAIN 6.5.0">MAIN 6.5.0</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(MAIN)/Termail_final_patch1.v6.4.0.apk" target="_blank" rel="noopener" data-ver="MAIN 6.4.0">MAIN 6.4.0</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(MAIN)/Termail_final.v6.2.0.apk" target="_blank" rel="noopener" data-ver="MAIN 6.2.0 final">MAIN 6.2.0 (final)</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(MAIN)/Termail_v6.2_Pro.apk" target="_blank" rel="noopener" data-ver="MAIN 6.2.0 pro">MAIN 6.2.0 (pro)</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(MAIN)/Termail_6.2.apk" target="_blank" rel="noopener" data-ver="MAIN 6.2.0">MAIN 6.2.0</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(MAIN)/Termail_6.1.apk" target="_blank" rel="noopener" data-ver="MAIN 6.1.0">MAIN 6.1.0</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(MAIN)/Termail_v6.0.apk" target="_blank" rel="noopener" data-ver="MAIN 6.0.0">MAIN 6.0.0</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(MAIN)/Termail_5.4beta.apk" target="_blank" rel="noopener" data-ver="MAIN 5.4.0 beta">MAIN 5.4.0 (beta)</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(MAIN)/Termail_v5.2.apk" target="_blank" rel="noopener" data-ver="MAIN 5.2.0">MAIN 5.2.0</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(MAIN)/Termail_v5.1.apk" target="_blank" rel="noopener" data-ver="MAIN 5.1.0">MAIN 5.1.0</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(MAIN)/Termail_v5.0.apk" target="_blank" rel="noopener" data-ver="MAIN 5.0.0">MAIN 5.0.0</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(MAIN)/Termail_v4.0.apk" target="_blank" rel="noopener" data-ver="MAIN 4.0.0">MAIN 4.0.0</a>
+      </div>
+    </div>
+
+    <div class="download-card history">
+      <h4>历史版本 · GAME <span class="tag-sm">HTML 游戏启动器</span></h4>
+      <div class="version-grid">
+        <a class="btn btn-ghost current" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(GAME)/TermailGames_v1.4.apk" target="_blank" rel="noopener" data-ver="GAME 1.4.0">GAME 1.4.0</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(GAME)/TermailGames_v1.2.apk" target="_blank" rel="noopener" data-ver="GAME 1.2.0">GAME 1.2.0</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(GAME)/TermailGames_v1.1.apk" target="_blank" rel="noopener" data-ver="GAME 1.1.0">GAME 1.1.0</a>
+        <a class="btn btn-ghost" href="https://github.com/rivers-sheng/Termail-zd/releases/download/Termail(GAME)/TermailGames_v1.0.apk" target="_blank" rel="noopener" data-ver="GAME 1.0.0">GAME 1.0.0</a>
+      </div>
+    </div>
+
+    <div class="note info">
+      <strong>提示：</strong>下载前请确认来源可信。如需自行构建，请参考仓库内的 <code>build_apk.sh</code>。
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="sig">Termail-zd · Android Terminal</div>
+  <div> ©rivers-sheng GNU AFFERO GENERAL PUBLIC LICENSE</div>
+  <div style="margin-top:6px;">
+    Built with Qt 6 &amp; C++17 · 本地访问 <span id="visitCount">1</span> 次
+    · <a href="feedback.html">反馈</a>
+  </div>
+</footer>
+
+<div class="float-group">
+  <button class="float-btn" id="shareBtn" title="复制页面链接">🔗</button>
+  <button class="float-btn" id="toTop" title="回到顶部">↑</button>
+</div>
+
+<div id="toast"></div>
+
+<!-- 命令详情弹窗 -->
+<div class="modal-backdrop" id="cmdModal">
+  <div class="modal">
+    <button class="modal-close" id="cmdModalClose">✕</button>
+    <h3 id="cmdModalTitle">命令</h3>
+    <div class="desc" id="cmdModalDesc"></div>
+    <div id="cmdModalFields"></div>
+  </div>
+</div>
+
+<!-- 快捷键面板 -->
+<div class="modal-backdrop" id="kbdModal">
+  <div class="modal">
+    <button class="modal-close" id="kbdModalClose">✕</button>
+    <h3>键盘快捷键</h3>
+    <div class="desc">在页面任意位置按下即可触发，输入框内不生效。</div>
+    <div class="kbd-table">
+      <div class="kbd-row"><span>聚焦命令搜索</span><kbd>/</kbd></div>
+      <div class="kbd-row"><span>清空搜索 / 关闭弹窗</span><kbd>Esc</kbd></div>
+      <div class="kbd-row"><span>切换深色 / 浅色主题</span><kbd>T</kbd></div>
+      <div class="kbd-row"><span>切换主题色</span><kbd>C</kbd></div>
+      <div class="kbd-row"><span>打开快捷键面板</span><kbd>?</kbd></div>
+      <div class="kbd-row"><span>随机命令</span><kbd>R</kbd></div>
+      <div class="kbd-row"><span>回到顶部</span><kbd>H</kbd></div>
+    </div>
+  </div>
+</div>
+
+<!-- 对比栏 -->
+<div class="compare-bar" id="compareBar">
+  <span class="label">对比:</span>
+  <span class="items" id="compareItems"></span>
+  <button id="compareRun">查看对比</button>
+  <button id="compareClose">取消</button>
+</div>
+
+<!-- 对比结果弹窗 -->
+<div class="modal-backdrop" id="compareModal">
+  <div class="modal">
+    <button class="modal-close" id="compareModalClose">✕</button>
+    <h3>命令对比</h3>
+    <div id="compareContent"></div>
+  </div>
+</div>
+
+<script src="js/core.js" defer></script>
+<script src="js/commands-data.js" defer></script>
+<script src="js/theme.js" defer></script>
+<script src="js/nav.js" defer></script>
+<script src="js/terminal.js" defer></script>
+<script src="js/commands-ui.js" defer></script>
+<script src="js/changelog.js" defer></script>
+<script src="js/keyboard.js" defer></script>
+<script src="js/misc.js" defer></script>
+
+</body>
+</html>

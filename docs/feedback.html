@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark" data-accent="green">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>反馈 · Termail-zd</title>
+<link rel="icon" type="image/png" href="assets/icon.png">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+  .fb-wrap { max-width: 720px; margin: 0 auto; padding: 40px 20px 80px; }
+  .fb-back {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--fg-dim); font-size: 13px; margin-bottom: 24px;
+    font-family: "JetBrains Mono", monospace;
+  }
+  .fb-back:hover { color: var(--accent); text-decoration: none; }
+  .fb-title { font-size: 28px; font-weight: 700; margin-bottom: 8px; letter-spacing: -.5px; }
+  .fb-sub { color: var(--fg-dim); font-size: 14px; margin-bottom: 28px; }
+
+  .fb-notice {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-left: 3px solid var(--warn);
+    border-radius: 10px; padding: 16px 20px; margin-bottom: 28px;
+    font-size: 13.5px; color: var(--fg-dim); line-height: 1.9;
+  }
+  .fb-notice strong { color: var(--warn); }
+  .fb-notice ol { margin: 8px 0 0 18px; }
+  .fb-notice li { margin-bottom: 4px; }
+  .fb-notice code {
+    background: var(--code-bg); padding: 1px 6px; border-radius: 4px;
+    font-size: 12.5px; color: var(--accent); border: 1px solid var(--border);
+  }
+
+  .fb-form { display: flex; flex-direction: column; gap: 22px; }
+  .fb-field label {
+    display: block; font-size: 13px; color: var(--fg-dim);
+    margin-bottom: 8px; font-family: "JetBrains Mono", monospace;
+  }
+  .fb-field label .req { color: var(--warn); margin-left: 2px; }
+
+  .fb-input, .fb-textarea {
+    width: 100%; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 11px 14px; color: var(--fg);
+    font-family: "JetBrains Mono", monospace; font-size: 13px;
+    outline: none; transition: border-color .15s;
+  }
+  .fb-input:focus, .fb-textarea:focus {
+    border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .fb-textarea { min-height: 140px; resize: vertical; line-height: 1.7; }
+  .fb-input::placeholder, .fb-textarea::placeholder { color: var(--fg-faint); }
+
+  .fb-types { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fb-chip {
+    background: var(--panel); border: 1px solid var(--border);
+    color: var(--fg-dim); padding: 7px 14px; border-radius: 999px;
+    cursor: pointer; font-size: 12.5px; font-family: "JetBrains Mono", monospace;
+    transition: all .15s; user-select: none;
+  }
+  .fb-chip:hover { border-color: var(--accent-dim); color: var(--fg); }
+  .fb-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+  .fb-upload {
+    border: 1px dashed var(--border); border-radius: 8px;
+    padding: 20px; text-align: center; cursor: pointer;
+    transition: all .15s; color: var(--fg-dim); font-size: 13px;
+  }
+  .fb-upload:hover { border-color: var(--accent-dim); color: var(--fg); }
+  .fb-upload input { display: none; }
+  .fb-upload .hint { font-size: 11.5px; color: var(--fg-faint); margin-top: 4px; }
+
+  .fb-previews { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .fb-preview {
+    position: relative; width: 90px; height: 90px;
+    border-radius: 8px; overflow: hidden; border: 1px solid var(--border);
+  }
+  .fb-preview img { width: 100%; height: 100%; object-fit: cover; }
+  .fb-preview .del {
+    position: absolute; top: 2px; right: 2px;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: rgba(0,0,0,.7); color: #fff; border: none;
+    cursor: pointer; font-size: 12px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .fb-preview .del:hover { background: var(--warn); }
+
+  .fb-submit {
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--accent); color: #0a0a0c; font-weight: 700;
+    font-family: "JetBrains Mono", monospace; font-size: 14px;
+    padding: 13px 28px; border-radius: 8px; border: none;
+    cursor: pointer; transition: all .15s;
+  }
+  .fb-submit:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, #fff); transform: translateY(-1px); }
+  .fb-submit:disabled { opacity: .5; cursor: not-allowed; }
+  .fb-error {
+    color: var(--warn); font-size: 12.5px;
+    font-family: "JetBrains Mono", monospace;
+    margin-top: 8px; display: none;
+  }
+  .fb-error.show { display: block; }
+
+  .fb-result {
+    display: none; text-align: center; padding: 40px 20px;
+    background: var(--panel); border: 1px solid var(--accent-dim);
+    border-radius: 12px;
+  }
+  .fb-result.show { display: block; }
+  .fb-result .icon { font-size: 40px; margin-bottom: 16px; }
+  .fb-result h2 { font-size: 20px; margin-bottom: 12px; color: var(--accent); }
+  .fb-result p { color: var(--fg-dim); font-size: 14px; margin-bottom: 8px; line-height: 1.8; }
+  .fb-result .code-badge {
+    display: inline-block; margin: 16px 0;
+    background: var(--code-bg); border: 1px solid var(--accent-dim);
+    border-radius: 8px; padding: 10px 24px;
+    font-family: "JetBrains Mono", monospace; font-size: 20px;
+    font-weight: 700; color: var(--accent); letter-spacing: 2px;
+  }
+  .fb-result .warn-line {
+    margin-top: 20px; padding: 12px 18px;
+    background: rgba(255,92,92,.08); border: 1px solid var(--warn);
+    border-radius: 8px; color: var(--warn); font-size: 13px;
+  }
+
+  .fb-locked {
+    display: none; text-align: center; padding: 40px 20px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .fb-locked.show { display: block; }
+  .fb-locked h3 { font-size: 18px; margin-bottom: 12px; color: var(--fg); }
+  .fb-locked p { color: var(--fg-dim); font-size: 14px; margin-bottom: 8px; line-height: 1.8; }
+  .fb-locked .code-badge {
+    display: inline-block; margin: 12px 0;
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 16px;
+    font-family: "JetBrains Mono", monospace; font-size: 16px;
+    font-weight: 700; color: var(--accent); letter-spacing: 1px;
+  }
+  .fb-locked button {
+    margin-top: 16px; background: transparent;
+    border: 1px solid var(--border); color: var(--fg-dim);
+    padding: 9px 18px; border-radius: 8px; cursor: pointer;
+    font-family: "JetBrains Mono", monospace; font-size: 12.5px;
+  }
+  .fb-locked button:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="fb-wrap">
+  <a class="fb-back" href="index.html">← 返回首页</a>
+
+  <h1 class="fb-title">提供建议 / 举报 Bug</h1>
+  <p class="fb-sub">感谢你帮助 Termail 变得更好。请认真填写，我们会尽快处理。</p>
+
+  <div class="fb-notice">
+    <strong>⚠️ 提交前请阅读</strong>
+    <ol>
+      <li>邮箱请输入长期有效的邮箱。异常的邮箱您将无法收到邮件。</li>
+      <li>类型和图片需直观，未提出要点的一定不进行受理。您将会收到相关来自 <code>rssg.terminal.dev@outlook.com</code> 的邮件。</li>
+      <li>所有解释权归 rivers-sheng 所有。</li>
+    </ol>
+  </div>
+
+  <!-- 表单 -->
+  <form class="fb-form" id="fbForm">
+    <div class="fb-field">
+      <label for="fbEmail">邮箱<span class="req">*</span></label>
+      <input class="fb-input" type="email" id="fbEmail" name="email" placeholder="you@example.com" autocomplete="email" required>
+    </div>
+
+    <div class="fb-field">
+      <label>类型<span class="req">*</span>（可多选）</label>
+      <div class="fb-types" id="fbTypes"></div>
+    </div>
+
+    <div class="fb-field">
+      <label for="fbDesc">描述<span class="req">*</span></label>
+      <textarea class="fb-textarea" id="fbDesc" name="desc" placeholder="请描述你遇到的问题或建议，越具体越好。&#10;&#10;例如：&#10;- 在什么机型上&#10;- 什么安卓版本&#10;- 复现步骤&#10;- 期望的结果" required></textarea>
+    </div>
+
+    <div class="fb-field">
+      <label>图片（可选，最多 3 张，每张 ≤ 2MB）</label>
+      <label class="fb-upload" for="fbFile">
+        📷 点击选择图片
+        <div class="hint">支持 PNG / JPG / WebP，总大小 ≤ 8MB</div>
+        <input type="file" id="fbFile" accept="image/png,image/jpeg,image/webp" multiple>
+      </label>
+      <div class="fb-previews" id="fbPreviews"></div>
+      <div class="fb-error" id="fbError"></div>
+    </div>
+
+    <!-- honeypot -->
+    <input type="text" name="website" id="fbHoney" style="position:absolute;left:-9999px;opacity:0;" tabindex="-1" autocomplete="off">
+
+    <div>
+      <button class="fb-submit" type="submit" id="fbSubmit">提交反馈</button>
+    </div>
+  </form>
+
+  <!-- 提交成功 -->
+  <div class="fb-result" id="fbResult">
+    <div class="icon">✅</div>
+    <h2>已收到你的反馈</h2>
+    <p>我们会在 16 天内受理，并在受理完成后发邮件给您，请注意查收来自 <code>rssg.terminal.dev@outlook.com</code> 的邮件。</p>
+    <div class="code-badge" id="fbCode">TZ-XXXXXX</div>
+    <p>请记下这个代号，如需跟进可提供。</p>
+    <div class="warn-line">⚠️ 请勿重新提交申请，多次提交将不受理。</div>
+  </div>
+
+  <!-- 本地锁 -->
+  <div class="fb-locked" id="fbLocked">
+    <h3>你已提交过反馈</h3>
+    <p>提交时间：<span id="fbLockTime"></span></p>
+    <div class="code-badge" id="fbLockCode"></div>
+    <p>我们会在 16 天内受理。</p>
+    <button id="fbUnlock">提交新的反馈</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const WORKER_URL = 'https://你的worker地址.workers.dev';
+
+  const TYPES = [
+    'Bug', '建议', '性能问题', '界面问题', '命令问题',
+    '文档问题', 'SSH 问题', 'serve 问题', '编辑器问题',
+    '安装/构建问题', '安全问题', '翻译/文案问题',
+    '兼容性问题', '功能请求', '其他'
+  ];
+
+  const $ = s => document.querySelector(s);
+  const form = $('#fbForm');
+  const typeBox = $('#fbTypes');
+  const fileInput = $('#fbFile');
+  const previews = $('#fbPreviews');
+  const errorEl = $('#fbError');
+  const submitBtn = $('#fbSubmit');
+  const resultEl = $('#fbResult');
+  const lockedEl = $('#fbLocked');
+  const honey = $('#fbHoney');
+
+  /* ---------- 类型 chip ---------- */
+  const selectedTypes = new Set();
+  TYPES.forEach(t => {
+    const chip = document.createElement('span');
+    chip.className = 'fb-chip';
+    chip.textContent = t;
+    chip.dataset.type = t;
+    chip.addEventListener('click', () => {
+      if (selectedTypes.has(t)) { selectedTypes.delete(t); chip.classList.remove('active'); }
+      else { selectedTypes.add(t); chip.classList.add('active'); }
+    });
+    typeBox.appendChild(chip);
+  });
+
+  /* ---------- 图片 ---------- */
+  let images = []; // { base64, mime, name, size }
+  const MAX_FILES = 3;
+  const MAX_SIZE = 2 * 1024 * 1024;
+  const MAX_TOTAL = 8 * 1024 * 1024;
+
+  fileInput.addEventListener('change', async () => {
+    const files = [...fileInput.files];
+    fileInput.value = '';
+    for (const f of files) {
+      if (images.length >= MAX_FILES) { showError(`最多 ${MAX_FILES} 张图片`); break; }
+      if (f.size > MAX_SIZE) { showError(`「${f.name}」超过 2MB`); continue; }
+      if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { showError(`「${f.name}」格式不支持`); continue; }
+      const total = images.reduce((s, i) => s + i.size, 0) + f.size;
+      if (total > MAX_TOTAL) { showError('图片总大小超过 8MB'); break; }
+      const base64 = await readAsBase64(f);
+      images.push({ base64, mime: f.type, name: f.name, size: f.size });
+    }
+    renderPreviews();
+  });
+
+  function readAsBase64(file){
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+  }
+
+  function renderPreviews(){
+    previews.innerHTML = '';
+    images.forEach((img, i) => {
+      const div = document.createElement('div');
+      div.className = 'fb-preview';
+      div.innerHTML = `<img src="${img.base64}" alt=""><button class="del" data-i="${i}">✕</button>`;
+      div.querySelector('.del').addEventListener('click', () => {
+        images.splice(i, 1);
+        renderPreviews();
+      });
+      previews.appendChild(div);
+    });
+  }
+
+  function showError(msg){
+    errorEl.textContent = msg;
+    errorEl.classList.add('show');
+    setTimeout(() => errorEl.classList.remove('show'), 3000);
+  }
+
+  /* ---------- 本地锁 ---------- */
+  const LOCK_KEY = 'termail-zd:feedback-lock';
+  function checkLock(){
+    const lock = JSON.parse(localStorage.getItem(LOCK_KEY) || 'null');
+    if (!lock) return false;
+    const age = Date.now() - lock.time;
+    if (age < 24 * 60 * 60 * 1000){
+      form.style.display = 'none';
+      resultEl.classList.remove('show');
+      lockedEl.classList.add('show');
+      $('#fbLockTime').textContent = new Date(lock.time).toLocaleString();
+      $('#fbLockCode').textContent = lock.code;
+      return true;
+    }
+    localStorage.removeItem(LOCK_KEY);
+    return false;
+  }
+
+  $('#fbUnlock').addEventListener('click', () => {
+    lockedEl.classList.remove('show');
+    form.style.display = '';
+  });
+
+  /* ---------- 提交 ---------- */
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errorEl.classList.remove('show');
+
+    const email = $('#fbEmail').value.trim();
+    const desc = $('#fbDesc').value.trim();
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('请输入有效的邮箱'); return; }
+    if (selectedTypes.size === 0) { showError('请至少选择一个类型'); return; }
+    if (desc.length < 10) { showError('描述至少 10 个字，请说清楚问题'); return; }
+
+    // honeypot
+    if (honey.value) return;
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = '提交中…';
+
+    try {
+      const res = await fetch(WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          types: [...selectedTypes],
+          desc,
+          images: images.map(i => ({ data: i.base64, mime: i.mime, name: i.name }))
+        })
+      });
+
+      if (res.status === 429){
+        showError('提交太频繁，请 1 小时后再试');
+        return;
+      }
+      if (!res.ok){
+        showError('提交失败，请稍后再试');
+        return;
+      }
+
+      const data = await res.json();
+      const code = data.code || 'TZ-UNKNOWN';
+
+      localStorage.setItem(LOCK_KEY, JSON.stringify({ time: Date.now(), code }));
+
+      form.style.display = 'none';
+      resultEl.classList.add('show');
+      $('#fbCode').textContent = code;
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    } catch(err){
+      showError('网络错误，请检查网络后重试');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '提交反馈';
+    }
+  });
+
+  checkLock();
+})();
+</script>
+
+</body>
+</html>
